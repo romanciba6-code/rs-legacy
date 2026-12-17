@@ -15,10 +15,15 @@ h2{font-size:23px;letter-spacing:4px;margin:16px 0;color:#fff}
 nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:20px;background:#171d27;border-bottom:1px solid #353b45}
 nav a{color:#e7d7b5;text-decoration:none;padding:12px 18px;border:1px solid #665535}
 nav a:hover{background:#806638;color:white}
-main{text-align:center;padding:75px 20px;max-width:900px;margin:auto}
+main{text-align:center;padding:55px 20px;max-width:900px;margin:auto}
 main h3{font-size:30px;color:#d9b66e}
 main p{color:#b8b8b8;line-height:1.8}
-.button{display:inline-block;margin-top:25px;padding:14px 30px;background:#92733e;color:white;text-decoration:none}
+.button{display:inline-block;margin-top:25px;padding:14px 30px;background:#92733e;color:white;text-decoration:none;border:0;cursor:pointer}
+.register-box{max-width:420px;margin:45px auto 0;padding:30px;background:#171d27;border:1px solid #665535}
+.register-box h3{margin-top:0}
+.register-box input{display:block;width:100%;padding:14px;margin:14px 0;background:#10131a;border:1px solid #665535;color:#fff;font-size:16px}
+.register-box button{width:100%;font-size:16px}
+#register-message{min-height:24px;margin-top:18px;color:#d9b66e}
 footer{text-align:center;padding:25px;color:#777;border-top:1px solid #353b45;font-size:12px}
 </style>
 </head>
@@ -29,18 +34,81 @@ footer{text-align:center;padding:25px;color:#777;border-top:1px solid #353b45;fo
 <div class="tagline">CLASSIC INTERLUDE</div>
 <p>CLASSIC · NO ESSENCE · NO PAY-TO-WIN</p>
 </header>
+
 <nav>
-<a href="/">Главная</a>
-<a href="/register">Регистрация</a>
+<a href="#home">Главная</a>
+<a href="#register">Регистрация</a>
 <a href="/account">Личный кабинет</a>
 <a href="/files">Файлы</a>
 </nav>
-<main>
+
+<main id="home">
 <h3>Добро пожаловать в RS:LEGACY</h3>
 <p>Классический мир Lineage II Interlude CT0.</p>
 <p>Настоящий Interlude. Без Essence. Без Pay-to-Win.</p>
-<a class="button" href="/register">Создать аккаунт</a>
+<a class="button" href="#register">Создать аккаунт</a>
+
+<section class="register-box" id="register">
+<h3>Регистрация аккаунта</h3>
+<p>Создай аккаунт для входа в игру.</p>
+<form id="register-form">
+<input id="username" type="text" placeholder="Логин" minlength="3" maxlength="45" pattern="[A-Za-z0-9]+" autocomplete="username" required>
+<input id="password" type="password" placeholder="Пароль" minlength="6" maxlength="45" autocomplete="new-password" required>
+<button class="button" type="submit" id="register-button">Зарегистрироваться</button>
+</form>
+<div id="register-message" role="status" aria-live="polite"></div>
+</section>
 </main>
+
 <footer>RS:LEGACY · LINEAGE II INTERLUDE CT0</footer>
+
+<script>
+const API_URL = "https://netscape-douglas-ability-classifieds.trycloudflare.com/register";
+const form = document.getElementById("register-form");
+const message = document.getElementById("register-message");
+const button = document.getElementById("register-button");
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!/^[A-Za-z0-9]{3,45}$/.test(username)) {
+        message.textContent = "Логин: 3–45 символов, только латинские буквы и цифры.";
+        return;
+    }
+    if (password.length < 6 || password.length > 45) {
+        message.textContent = "Пароль должен содержать от 6 до 45 символов.";
+        return;
+    }
+
+    button.disabled = true;
+    message.textContent = "Создаём аккаунт...";
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username, password})
+        });
+        const result = await response.json();
+
+        if (response.status === 201 && result.status === "ok") {
+            message.textContent = "Аккаунт успешно создан! Теперь можно войти в игру.";
+            form.reset();
+        } else if (response.status === 409) {
+            message.textContent = "Этот логин уже занят. Выбери другой.";
+        } else if (response.status === 429) {
+            message.textContent = "Слишком много попыток. Попробуй позже.";
+        } else {
+            message.textContent = result.error || "Ошибка регистрации. Попробуй позже.";
+        }
+    } catch (error) {
+        message.textContent = "Сервер регистрации недоступен. Попробуй позже.";
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
 </body>
 </html>
